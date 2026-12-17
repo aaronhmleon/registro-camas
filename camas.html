@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Registro de Camas</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230D9488'/%3E%3Cpath d='M22 66V38M22 56h56M78 44v22M30 50h14a4 4 0 0 1 4 4v2H26v-2a4 4 0 0 1 4-4zm26-16h8v-8h6v8h8v6h-8v8h-6v-8h-8z' fill='none' stroke='%23FFFFFF' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230D9488'/%3E%3Cpath d='M22 66V38M22 56h56M78 44v22M30 50h14a4 4 0 0 1 4 4v2H26v-2a4 4 0 0 1 4-4zm26-16h8v-8h6v8h8v6h-8v8h-6v-8h-8z' fill='none' stroke='%23FFFFFF' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --primary: #0D9488;
+      --primary-dark: #0F766E;
+      --bg: #F8FAFC;
+      --card-bg: #FFFFFF;
+      --border: #CBD5E1;
+      --text: #1E293B;
+      --text-muted: #64748B;
+      --accent: #0284C7;
+      --accent-light: #E0F2FE;
+      --filled-bg: #F0FDFA;
+      --filled-border: #99F6E4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      padding-bottom: 30px;
+    }
+
+    header {
+      background: white;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      margin-bottom: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    .btn-reset {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      background: transparent;
+      border: 1.5px solid var(--primary);
+      color: var(--primary);
+      padding: 8px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-reset:active {
+      background: #F0FDFA;
+      transform: scale(0.98);
+    }
+
+    .grid-camas {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .cama-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      min-height: 72px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    .cama-card:active {
+      transform: scale(0.96);
+    }
+
+    .cama-cabecero {
+      background: #F1F5F9;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      padding: 2px 0;
+      border-radius: 6px 6px 0 0;
+      color: #334155;
+      margin: -5px -5px 4px -5px;
+    }
+
+    .cama-card.has-data {
+      background: var(--filled-bg);
+      border-color: var(--filled-border);
+    }
+
+    .cama-card.has-data .cama-cabecero {
+      background: #CCFBF1;
+      border-bottom-color: var(--filled-border);
+      color: var(--primary-dark);
+    }
+
+    .cama-data {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 9.5px;
+      line-height: 1.2;
+      color: var(--text-muted);
+    }
+
+    .cama-data div {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cama-data .val-diur { color: #0284C7; font-weight: 500; }
+    .cama-data .val-dep { color: #B45309; font-weight: 500; }
+
+    /* Modal / Formulario */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(2px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: white;
+      width: 100%;
+      max-width: 340px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15);
+      animation: modalIn 0.2s ease-out;
+      overflow: hidden;
+    }
+
+    @keyframes modalIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-header {
+      background: var(--primary);
+      color: white;
+      padding: 14px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .modal-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group label {
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .form-group input {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .form-group input:focus {
+      border-color: var(--primary);
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 8px;
+      padding: 0 16px 16px 16px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 11px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      border: none;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .btn-save {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-save:active { background: var(--primary-dark); }
+
+    .btn-cancel {
+      background: #F1F5F9;
+      color: #64748B;
+    }
+
+    .btn-cancel:active { background: #E2E8F0; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-title">
+      🛏️ REGISTRO DE CAMAS
+    </div>
+    <button class="btn-reset" onclick="confirmReset()">
+      🔄 REINICIAR
+    </button>
+  </header>
+
+  <main class="grid-camas" id="gridCamas">
+    <!-- Generado por JS -->
+  </main>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-header" id="modalTitle">CAMA X.X</div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="inputDiuresis">Diuresis</label>
+          <input type="text" id="inputDiuresis" placeholder="Ej. 300ml, pañal mojado, 0...">
+        </div>
+        <div class="form-group">
+          <label for="inputDeposicion">Deposiciones</label>
+          <input type="text" id="inputDeposicion" placeholder="Ej. Sí, normal, blanda, 0...">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-save" onclick="saveData()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'aux_enfermeria_camas_v1';
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    let currentCama = null;
+
+    // Generar las 32 camas (1.1, 1.2, ..., 16.2)
+    function renderGrid() {
+      const grid = document.getElementById('gridCamas');
+      grid.innerHTML = '';
+      
+      for (let i = 1; i <= 16; i++) {
+        for (let j = 1; j <= 2; j++) {
+          const camaId = `${i}.${j}`;
+          const data = records[camaId] || { diuresis: '', dep: '' };
+          const hasData = data.diuresis || data.dep;
+          
+          const card = document.createElement('div');
+          card.className = `cama-card ${hasData ? 'has-data' : ''}`;
+          card.onclick = () => openModal(camaId);
+          
+          card.innerHTML = `
+            <div class="cama-cabecero">${camaId}</div>
+            <div class="cama-data">
+              <div class="val-diur">Diur: ${data.diuresis || '--'}</div>
+              <div class="val-dep">Dep: ${data.dep || '--'}</div>
+            </div>
+          `;
+          grid.appendChild(card);
+        }
+      }
+    }
+
+    function openModal(camaId) {
+      currentCama = camaId;
+      document.getElementById('modalTitle').textContent = `CAMA ${camaId}`;
+      const data = records[camaId] || { diuresis: '', dep: '' };
+      document.getElementById('inputDiuresis').value = data.diuresis;
+      document.getElementById('inputDeposicion').value = data.dep;
+      document.getElementById('modalOverlay').classList.add('active');
+      setTimeout(() => document.getElementById('inputDiuresis').focus(), 100);
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('active');
+      currentCama = null;
+    }
+
+    function saveData() {
+      if (!currentCama) return;
+      const diuresisVal = document.getElementById('inputDiuresis').value.trim();
+      const depVal = document.getElementById('inputDeposicion').value.trim();
+
+      if (diuresisVal || depVal) {
+        records[currentCama] = { diuresis: diuresisVal, dep: depVal };
+      } else {
+        delete records[currentCama];
+      }
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      renderGrid();
+      closeModal();
+    }
+
+    function confirmReset() {
+      if (confirm('¿Quieres reiniciar todas las camas para el siguiente cambio o turno? Se borrarán todos los datos actuales.')) {
+        records = {};
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        renderGrid();
+      }
+    }
+
+    // Inicializar
+    renderGrid();
+  </script>
+</body>
+</html>
