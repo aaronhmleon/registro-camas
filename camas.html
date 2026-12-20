@@ -20,6 +20,8 @@
       --ink-muted: #5C4738;
       --accent-btn: #E76F51;
       --accent-btn-dark: #C25236;
+      --notes-btn: #2A9D8F;
+      --notes-btn-dark: #1F7A6F;
     }
 
     * {
@@ -68,22 +70,59 @@
       flex-shrink: 0;
     }
 
-    .reset-btn {
+    .header-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .reset-btn,
+    .notes-btn {
       width: 100%;
-      padding: 5px 10px;
+      padding: 6px 10px;
       font-size: 0.8rem;
       font-weight: 800;
       letter-spacing: 0.4px;
       color: #FFFFFF;
-      background: linear-gradient(180deg, #F07A5B 0%, var(--accent-btn) 100%);
       border: none;
       border-radius: 8px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .reset-btn {
+      background: linear-gradient(180deg, #F07A5B 0%, var(--accent-btn) 100%);
       box-shadow: 0 2px 4px rgba(194, 82, 54, 0.25);
     }
 
     .reset-btn:active {
       background: var(--accent-btn-dark);
+    }
+
+    .notes-btn {
+      position: relative;
+      background: linear-gradient(180deg, #38B2A3 0%, var(--notes-btn) 100%);
+      box-shadow: 0 2px 4px rgba(31, 122, 111, 0.25);
+    }
+
+    .notes-btn:active {
+      background: var(--notes-btn-dark);
+    }
+
+    .notes-dot {
+      display: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FFE66D;
+      border: 1.5px solid #FFFFFF;
+    }
+
+    .notes-btn.has-notes .notes-dot {
+      display: inline-block;
     }
 
     .grid {
@@ -215,11 +254,20 @@
       box-shadow: 0 12px 32px rgba(44, 30, 22, 0.25);
     }
 
+    .modal.modal-notes {
+      border-color: #74C69D;
+      border-top-color: var(--notes-btn);
+    }
+
     .modal h2 {
       text-align: center;
       font-size: 1.2rem;
       margin-bottom: 12px;
       color: #9A3412;
+    }
+
+    .modal.modal-notes h2 {
+      color: #1B4332;
     }
 
     .field {
@@ -235,7 +283,12 @@
       color: #9A3412;
     }
 
-    .field input {
+    .modal.modal-notes .field label {
+      color: #1B4332;
+    }
+
+    .field input,
+    .field textarea {
       width: 100%;
       padding: 10px 12px;
       font-size: 1rem;
@@ -246,8 +299,19 @@
       outline: none;
     }
 
+    .field textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.4;
+      border-color: #74C69D;
+    }
+
     .field input:focus {
       border-color: var(--accent-btn);
+    }
+
+    .field textarea:focus {
+      border-color: var(--notes-btn);
     }
 
     .modal-actions {
@@ -266,6 +330,10 @@
       border: none;
       border-radius: 9px;
       cursor: pointer;
+    }
+
+    .modal.modal-notes .btn-save {
+      background: var(--notes-btn);
     }
 
     .btn-cancel {
@@ -292,12 +360,16 @@
         </svg>
         <span>REGISTRO DE CAMAS</span>
       </div>
-      <button id="resetBtn" class="reset-btn" type="button">↻ REINICIAR</button>
+      <div class="header-actions">
+        <button id="resetBtn" class="reset-btn" type="button">↻ RESET</button>
+        <button id="notesBtn" class="notes-btn" type="button">📝 NOTAS <span class="notes-dot" aria-hidden="true"></span></button>
+      </div>
     </header>
 
     <main id="grid" class="grid" aria-label="Cuadrícula de 32 camas"></main>
   </div>
 
+  <!-- Modal de camas -->
   <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal">
       <h2 id="modalTitle">CAMA 1.1</h2>
@@ -316,8 +388,24 @@
     </div>
   </div>
 
+  <!-- Modal de observaciones -->
+  <div id="notesBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notesTitle">
+    <div class="modal modal-notes">
+      <h2 id="notesTitle">OBSERVACIONES</h2>
+      <div class="field">
+        <label for="notesTextarea">INCIDENCIAS DEL TURNO</label>
+        <textarea id="notesTextarea" placeholder="Ej. 2.1 flictena en muslo derecho..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button id="saveNotesBtn" class="btn-save" type="button">GUARDAR</button>
+        <button id="cancelNotesBtn" class="btn-cancel" type="button">CANCELAR</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = "registro_camas_32_v1";
+    const NOTES_STORAGE_KEY = "registro_camas_notas_v1";
     const beds = [];
     for (let room = 1; room <= 16; room++) {
       beds.push(`${room}.1`, `${room}.2`);
@@ -331,6 +419,13 @@
       state = {};
     }
 
+    let notesText = "";
+    try {
+      notesText = localStorage.getItem(NOTES_STORAGE_KEY) || "";
+    } catch (e) {
+      notesText = "";
+    }
+
     let activeBed = null;
 
     const gridEl = document.getElementById("grid");
@@ -342,10 +437,26 @@
     const cancelBtn = document.getElementById("cancelBtn");
     const resetBtn = document.getElementById("resetBtn");
 
+    const notesBtn = document.getElementById("notesBtn");
+    const notesBackdrop = document.getElementById("notesBackdrop");
+    const notesTextarea = document.getElementById("notesTextarea");
+    const saveNotesBtn = document.getElementById("saveNotesBtn");
+    const cancelNotesBtn = document.getElementById("cancelNotesBtn");
+
     function persist() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
+    }
+
+    function persistNotes() {
+      try {
+        localStorage.setItem(NOTES_STORAGE_KEY, notesText);
+      } catch (e) {}
+    }
+
+    function updateNotesIndicator() {
+      notesBtn.classList.toggle("has-notes", Boolean(notesText.trim()));
     }
 
     function renderGrid() {
@@ -399,6 +510,16 @@
       modalBackdrop.classList.remove("open");
     }
 
+    function openNotesModal() {
+      notesTextarea.value = notesText;
+      notesBackdrop.classList.add("open");
+      setTimeout(() => notesTextarea.focus(), 50);
+    }
+
+    function closeNotesModal() {
+      notesBackdrop.classList.remove("open");
+    }
+
     saveBtn.addEventListener("click", () => {
       if (!activeBed) return;
       const diuresis = diuresisInput.value.trim();
@@ -421,14 +542,33 @@
       if (e.target === modalBackdrop) closeModal();
     });
 
+    notesBtn.addEventListener("click", openNotesModal);
+
+    saveNotesBtn.addEventListener("click", () => {
+      notesText = notesTextarea.value.trim();
+      persistNotes();
+      updateNotesIndicator();
+      closeNotesModal();
+    });
+
+    cancelNotesBtn.addEventListener("click", closeNotesModal);
+
+    notesBackdrop.addEventListener("click", (e) => {
+      if (e.target === notesBackdrop) closeNotesModal();
+    });
+
     resetBtn.addEventListener("click", () => {
-      if (confirm("¿Seguro que quieres borrar todos los registros de las 32 camas?")) {
+      if (confirm("¿Seguro que quieres borrar todos los registros de las 32 camas y las observaciones?")) {
         state = {};
+        notesText = "";
         persist();
+        persistNotes();
+        updateNotesIndicator();
         renderGrid();
       }
     });
 
+    updateNotesIndicator();
     renderGrid();
   </script>
 </body>
